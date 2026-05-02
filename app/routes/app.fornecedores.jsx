@@ -2,31 +2,38 @@ import { useState } from "react";
 
 export default function FornecedoresPage() {
   const [fornecedores, setFornecedores] = useState([
-    { id: 1, nome: "Fornecedor A", cnpj: "12.345.678/0001-90", email: "contatoa@exemplo.com", telefone: "(11) 98765-4321" },
-    { id: 2, nome: "Fornecedor B", cnpj: "98.765.432/0001-10", email: "contatob@exemplo.com", telefone: "(21) 91234-5678" },
+    { id: 1, nome: "Fornecedor A", cnpj: "12.345.678/0001-90", email: "contatoa@exemplo.com", telefone: "(11) 98765-4321", cepRanges: "01000000-19999999,20000001-29999999,30000000-39999999,40000000-49999999," },
+    { id: 2, nome: "Fornecedor B", cnpj: "98.765.432/0001-10", email: "contatob@exemplo.com", telefone: "(21) 91234-5678", cepRanges: "01000000-19999999,20000001-29999999,30000000-39999999,40000000-49999999," },
   ]);
   
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [formData, setFormData] = useState({
+  
+  // Padrão solicitado para ranges de CEP
+  const cepRangesPattern = "01000000-19999999,20000001-29999999";
+
+  // estado do formulário (pré-preenchido com o padrão de CEP)
+  const [formDataWithCep, setFormDataWithCep] = useState({
     nome: "",
     cnpj: "",
     email: "",
-    telefone: ""
+    telefone: "",
+    cepRanges: ""
   });
 
   const openModal = (fornecedor = null) => {
     if (fornecedor) {
       setEditingId(fornecedor.id);
-      setFormData({
+      setFormDataWithCep({
         nome: fornecedor.nome,
         cnpj: fornecedor.cnpj,
         email: fornecedor.email,
-        telefone: fornecedor.telefone
+        telefone: fornecedor.telefone,
+        cepRanges: fornecedor.cepRanges || cepRangesPattern
       });
     } else {
       setEditingId(null);
-      setFormData({ nome: "", cnpj: "", email: "", telefone: "" });
+      setFormDataWithCep({ nome: "", cnpj: "", email: "", telefone: "", cepRanges: cepRangesPattern });
     }
     setShowModal(true);
   };
@@ -34,7 +41,7 @@ export default function FornecedoresPage() {
   const closeModal = () => {
     setShowModal(false);
     setEditingId(null);
-    setFormData({ nome: "", cnpj: "", email: "", telefone: "" });
+    setFormDataWithCep({ nome: "", cnpj: "", email: "", telefone: "", cepRanges: cepRangesPattern });
   };
 
   const handleSubmit = (e) => {
@@ -42,11 +49,11 @@ export default function FornecedoresPage() {
     
     if (editingId) {
       setFornecedores(fornecedores.map(f => 
-        f.id === editingId ? { ...formData, id: editingId } : f
+        f.id === editingId ? { ...formDataWithCep, id: editingId } : f
       ));
     } else {
       const newId = Math.max(...fornecedores.map(f => f.id), 0) + 1;
-      setFornecedores([...fornecedores, { ...formData, id: newId }]);
+      setFornecedores([...fornecedores, { ...formDataWithCep, id: newId }]);
     }
     
     closeModal();
@@ -113,6 +120,7 @@ export default function FornecedoresPage() {
                 <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: '600', fontSize: '13px' }}>CNPJ</th>
                 <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: '600', fontSize: '13px' }}>Email</th>
                 <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: '600', fontSize: '13px' }}>Telefone</th>
+                <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: '600', fontSize: '13px' }}>CEP</th>
                 <th style={{ padding: '12px 16px', textAlign: 'center', fontWeight: '600', fontSize: '13px' }}>Ações</th>
               </tr>
             </thead>
@@ -129,6 +137,9 @@ export default function FornecedoresPage() {
                   <td style={{ padding: '12px 16px', fontSize: '14px' }}>{fornecedor.cnpj}</td>
                   <td style={{ padding: '12px 16px', fontSize: '14px' }}>{fornecedor.email}</td>
                   <td style={{ padding: '12px 16px', fontSize: '14px' }}>{fornecedor.telefone}</td>
+                  <td style={{ padding: '12px 16px', fontSize: '14px', maxWidth: '260px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={fornecedor.cepRanges || ''}>
+                    {fornecedor.cepRanges ? (fornecedor.cepRanges.length > 15 ? fornecedor.cepRanges.slice(0, 15) + '...' : fornecedor.cepRanges) : '-'}
+                  </td>
                   <td style={{ padding: '12px 16px', textAlign: 'center' }}>
                     <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
                       <button 
@@ -210,8 +221,8 @@ export default function FornecedoresPage() {
                     </label>
                     <input
                       type="text"
-                      value={formData.nome}
-                      onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                      value={formDataWithCep.nome}
+                      onChange={(e) => setFormDataWithCep({ ...formDataWithCep, nome: e.target.value })}
                       required
                       style={{
                         width: '100%',
@@ -230,8 +241,8 @@ export default function FornecedoresPage() {
                     </label>
                     <input
                       type="text"
-                      value={formData.cnpj}
-                      onChange={(e) => setFormData({ ...formData, cnpj: e.target.value })}
+                      value={formDataWithCep.cnpj}
+                      onChange={(e) => setFormDataWithCep({ ...formDataWithCep, cnpj: e.target.value })}
                       placeholder="00.000.000/0000-00"
                       required
                       style={{
@@ -251,8 +262,8 @@ export default function FornecedoresPage() {
                     </label>
                     <input
                       type="email"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      value={formDataWithCep.email}
+                      onChange={(e) => setFormDataWithCep({ ...formDataWithCep, email: e.target.value })}
                       required
                       style={{
                         width: '100%',
@@ -271,8 +282,8 @@ export default function FornecedoresPage() {
                     </label>
                     <input
                       type="text"
-                      value={formData.telefone}
-                      onChange={(e) => setFormData({ ...formData, telefone: e.target.value })}
+                      value={formDataWithCep.telefone}
+                      onChange={(e) => setFormDataWithCep({ ...formDataWithCep, telefone: e.target.value })}
                       placeholder="(00) 00000-0000"
                       required
                       style={{
@@ -284,6 +295,30 @@ export default function FornecedoresPage() {
                         boxSizing: 'border-box'
                       }}
                     />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500' }}>
+                      CEP (intervalos)
+                    </label>
+                    <input
+                      type="text"
+                      value={formDataWithCep.cepRanges}
+                      onChange={(e) => setFormDataWithCep({ ...formDataWithCep, cepRanges: e.target.value })}
+                      placeholder={cepRangesPattern}
+                      required
+                      style={{
+                        width: '100%',
+                        padding: '8px 12px',
+                        border: '1px solid #c9cccf',
+                        borderRadius: '4px',
+                        fontSize: '14px',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                    <div style={{ marginTop: '6px', fontSize: '12px', color: '#6b7280' }}>
+                      Formato: ex. {cepRangesPattern}
+                    </div>
                   </div>
                 </div>
               </div>
