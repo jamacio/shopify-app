@@ -1,10 +1,44 @@
 import { useState, useEffect } from "react";
 import { useLoaderData, useFetcher } from "react-router";
 import prisma from "../db.server";
+import { authenticate } from "../shopify.server";
 
-export const loader = async () => {
+export const loader = async ({ request }) => {
+  const { admin, session } = await authenticate.admin(request);
+  
   const fornecedores = await prisma.fornecedor.findMany();
-  return { fornecedores };
+  
+  // Buscar locations (locais) diretamente da API do Shopify
+  const response = await admin.graphql(
+    `#graphql
+      query {
+        locations(first: 250) {
+          edges {
+            node {
+              id
+              name
+              address {
+                address1
+                address2
+                city
+                province
+                zip
+                country
+              }
+            }
+          }
+        }
+      }`
+  );
+  
+  const responseJson = await response.json();
+  const lojas = responseJson.data?.locations?.edges?.map(edge => ({
+    id: edge.node.id,
+    shop: edge.node.name,
+    address: edge.node.address
+  })) || [];
+  
+  return { fornecedores, lojas };
 };
 
 export const action = async ({ request }) => {
@@ -19,6 +53,7 @@ export const action = async ({ request }) => {
           email: data.fornecedor.email,
           telefone: data.fornecedor.telefone,
           cepRanges: data.fornecedor.cepRanges || null,
+          shop: data.fornecedor.shop || null,
         },
       });
     } else if (data.type === "update") {
@@ -30,6 +65,7 @@ export const action = async ({ request }) => {
           email: data.fornecedor.email,
           telefone: data.fornecedor.telefone,
           cepRanges: data.fornecedor.cepRanges || null,
+          shop: data.fornecedor.shop || null,
         },
       });
     } else if (data.type === "delete") {
@@ -47,6 +83,7 @@ export default function FornecedoresPage() {
   const loaderData = useLoaderData();
   const fetcher = useFetcher();
   const [fornecedores, setFornecedores] = useState(loaderData?.fornecedores || []);
+  const [lojas, setLojas] = useState(loaderData?.lojas || []);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [successMessage, setSuccessMessage] = useState(null);
@@ -60,6 +97,7 @@ export default function FornecedoresPage() {
     email: "",
     telefone: "",
     cepRanges: "",
+    shop: "",
   });
 
   // Update fornecedores when fetcher returns data
@@ -87,10 +125,11 @@ export default function FornecedoresPage() {
         email: fornecedor.email,
         telefone: fornecedor.telefone,
         cepRanges: fornecedor.cepRanges || cepRangesPattern,
+        shop: fornecedor.shop || "",
       });
     } else {
       setEditingId(null);
-      setFormDataWithCep({ nome: "", cnpj: "", email: "", telefone: "", cepRanges: cepRangesPattern });
+      setFormDataWithCep({ nome: "", cnpj: "", email: "", telefone: "", cepRanges: cepRangesPattern, shop: "" });
     }
     setShowModal(true);
   };
@@ -98,7 +137,7 @@ export default function FornecedoresPage() {
   const closeModal = () => {
     setShowModal(false);
     setEditingId(null);
-    setFormDataWithCep({ nome: "", cnpj: "", email: "", telefone: "", cepRanges: cepRangesPattern });
+    setFormDataWithCep({ nome: "", cnpj: "", email: "", telefone: "", cepRanges: cepRangesPattern, shop: "" });
   };
 
   const handleSubmit = async (e) => {
@@ -195,6 +234,7 @@ export default function FornecedoresPage() {
                 <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: '600', fontSize: '13px' }}>CNPJ</th>
                 <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: '600', fontSize: '13px' }}>Email</th>
                 <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: '600', fontSize: '13px' }}>Telefone</th>
+                <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: '600', fontSize: '13px' }}>Loja</th>
                 <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: '600', fontSize: '13px' }}>CEP</th>
                 <th style={{ padding: '12px 16px', textAlign: 'center', fontWeight: '600', fontSize: '13px' }}>Ações</th>
               </tr>
@@ -212,6 +252,7 @@ export default function FornecedoresPage() {
                   <td style={{ padding: '12px 16px', fontSize: '14px' }}>{fornecedor.cnpj}</td>
                   <td style={{ padding: '12px 16px', fontSize: '14px' }}>{fornecedor.email}</td>
                   <td style={{ padding: '12px 16px', fontSize: '14px' }}>{fornecedor.telefone}</td>
+                  <td style={{ padding: '12px 16px', fontSize: '14px' }}>{fornecedor.shop || '-'}</td>
                   <td style={{ padding: '12px 16px', fontSize: '14px', maxWidth: '260px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={fornecedor.cepRanges || ''}>
                     {fornecedor.cepRanges ? (fornecedor.cepRanges.length > 15 ? fornecedor.cepRanges.slice(0, 15) + '...' : fornecedor.cepRanges) : '-'}
                   </td>
@@ -370,6 +411,33 @@ export default function FornecedoresPage() {
                         boxSizing: 'border-box'
                       }}
                     />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500' }}>
+                      Loja *
+                    </label>
+                    <select
+                      value={formDataWithCep.shop}
+                      onChange={(e) => setFormDataWithCep({ ...formDataWithCep, shop: e.target.value })}
+                      required
+                      style={{
+                        width: '100%',
+                        padding: '8px 12px',
+                        border: '1px solid #c9cccf',
+                        borderRadius: '4px',
+                        fontSize: '14px',
+                        boxSizing: 'border-box',
+                        backgroundColor: 'white'
+                      }}
+                    >
+                      <option value="">Selecione uma loja</option>
+                      {lojas.map((loja) => (
+                        <option key={loja.id} value={loja.shop}>
+                          {loja.shop}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <div>

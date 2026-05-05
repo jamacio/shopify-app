@@ -39,5 +39,6 @@ model Fornecedor {
   cnpj      String
   email     String
   telefone  String
+  shop      String?
   cepRanges String?
 }
