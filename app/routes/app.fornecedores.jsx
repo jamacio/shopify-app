@@ -1,25 +1,82 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLoaderData, useFetcher } from "react-router";
+import prisma from "../db.server";
+
+export const loader = async () => {
+  const fornecedores = await prisma.fornecedor.findMany();
+  return { fornecedores };
+};
+
+export const action = async ({ request }) => {
+  try {
+    const data = await request.json();
+
+    if (data.type === "create") {
+      await prisma.fornecedor.create({
+        data: {
+          nome: data.fornecedor.nome,
+          cnpj: data.fornecedor.cnpj,
+          email: data.fornecedor.email,
+          telefone: data.fornecedor.telefone,
+          cepRanges: data.fornecedor.cepRanges || null,
+        },
+      });
+    } else if (data.type === "update") {
+      await prisma.fornecedor.update({
+        where: { id: Number(data.fornecedor.id) },
+        data: {
+          nome: data.fornecedor.nome,
+          cnpj: data.fornecedor.cnpj,
+          email: data.fornecedor.email,
+          telefone: data.fornecedor.telefone,
+          cepRanges: data.fornecedor.cepRanges || null,
+        },
+      });
+    } else if (data.type === "delete") {
+      await prisma.fornecedor.delete({ where: { id: Number(data.id) } });
+    }
+
+    const fornecedores = await prisma.fornecedor.findMany();
+    return { fornecedores };
+  } catch (error) {
+    return { error: error.message };
+  }
+};
 
 export default function FornecedoresPage() {
-  const [fornecedores, setFornecedores] = useState([
-    { id: 1, nome: "Fornecedor A", cnpj: "12.345.678/0001-90", email: "contatoa@exemplo.com", telefone: "(11) 98765-4321", cepRanges: "01000000-19999999,20000001-29999999,30000000-39999999,40000000-49999999," },
-    { id: 2, nome: "Fornecedor B", cnpj: "98.765.432/0001-10", email: "contatob@exemplo.com", telefone: "(21) 91234-5678", cepRanges: "01000000-19999999,20000001-29999999,30000000-39999999,40000000-49999999," },
-  ]);
-  
+  const loaderData = useLoaderData();
+  const fetcher = useFetcher();
+  const [fornecedores, setFornecedores] = useState(loaderData?.fornecedores || []);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  
-  // Padrão solicitado para ranges de CEP
+  const [successMessage, setSuccessMessage] = useState(null);
+  const [errorMessage, setErrorMessage] = useState(null);
+
   const cepRangesPattern = "01000000-19999999,20000001-29999999";
 
-  // estado do formulário (pré-preenchido com o padrão de CEP)
   const [formDataWithCep, setFormDataWithCep] = useState({
     nome: "",
     cnpj: "",
     email: "",
     telefone: "",
-    cepRanges: ""
+    cepRanges: "",
   });
+
+  // Update fornecedores when fetcher returns data
+  useEffect(() => {
+    if (fetcher.data?.fornecedores) {
+      setFornecedores(fetcher.data.fornecedores);
+      if (showModal) {
+        closeModal();
+      }
+      setSuccessMessage("Operation completed successfully.");
+      setTimeout(() => setSuccessMessage(null), 3000);
+    }
+    if (fetcher.data?.error) {
+      setErrorMessage(fetcher.data.error);
+      setTimeout(() => setErrorMessage(null), 3000);
+    }
+  }, [fetcher.data]);
 
   const openModal = (fornecedor = null) => {
     if (fornecedor) {
@@ -29,7 +86,7 @@ export default function FornecedoresPage() {
         cnpj: fornecedor.cnpj,
         email: fornecedor.email,
         telefone: fornecedor.telefone,
-        cepRanges: fornecedor.cepRanges || cepRangesPattern
+        cepRanges: fornecedor.cepRanges || cepRangesPattern,
       });
     } else {
       setEditingId(null);
@@ -44,29 +101,47 @@ export default function FornecedoresPage() {
     setFormDataWithCep({ nome: "", cnpj: "", email: "", telefone: "", cepRanges: cepRangesPattern });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    if (editingId) {
-      setFornecedores(fornecedores.map(f => 
-        f.id === editingId ? { ...formDataWithCep, id: editingId } : f
-      ));
-    } else {
-      const newId = Math.max(...fornecedores.map(f => f.id), 0) + 1;
-      setFornecedores([...fornecedores, { ...formDataWithCep, id: newId }]);
-    }
-    
-    closeModal();
+
+    const payload = editingId
+      ? { type: "update", fornecedor: { ...formDataWithCep, id: editingId } }
+      : { type: "create", fornecedor: formDataWithCep };
+
+    fetcher.submit(payload, {
+      method: "POST",
+      encType: "application/json",
+    });
   };
 
-  const handleDelete = (id) => {
-    if (confirm("Tem certeza que deseja excluir este fornecedor?")) {
-      setFornecedores(fornecedores.filter(f => f.id !== id));
-    }
+  const handleDelete = async (id) => {
+    if (!confirm("Are you sure you want to delete this supplier?")) return;
+
+    fetcher.submit(
+      { type: "delete", id },
+      {
+        method: "POST",
+        encType: "application/json",
+      }
+    );
   };
 
   return (
     <s-page title="Fornecedores">
+      {successMessage && (
+        <div style={{ position: 'fixed', top: 16, right: 16, zIndex: 1100 }}>
+          <div style={{ background: '#059669', color: 'white', padding: '10px 14px', borderRadius: 6, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+            {successMessage}
+          </div>
+        </div>
+      )}
+      {errorMessage && (
+        <div style={{ position: 'fixed', top: 16, right: 16, zIndex: 1100 }}>
+          <div style={{ background: '#dc2626', color: 'white', padding: '10px 14px', borderRadius: 6, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+            {errorMessage}
+          </div>
+        </div>
+      )}
       <div style={{ padding: '20px' }}>
         {/* Cabeçalho com título e botão */}
         <div style={{ 
