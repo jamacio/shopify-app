@@ -4,8 +4,8 @@ services:
   app:
     build: .
     container_name: shopify-app
-    ports:
-      - "3000:3000"
+    expose:
+      - "3000"
     volumes:
       - ./prisma:/app/prisma
     env_file:
@@ -13,3 +13,47 @@ services:
     environment:
       - NODE_ENV=production
     restart: unless-stopped
+    networks:
+      - app-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: shopify-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf.template:/etc/nginx/nginx.conf.template:ro
+      - ./nginx/entrypoint.sh:/entrypoint.sh:ro
+      - certbot-etc:/etc/letsencrypt
+      - certbot-var:/var/lib/letsencrypt
+      - certbot-www:/var/www/certbot
+    environment:
+      - DOMAIN=${DOMAIN}
+    command: /bin/sh /entrypoint.sh
+    depends_on:
+      - app
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  certbot:
+    image: certbot/certbot
+    container_name: shopify-certbot
+    volumes:
+      - certbot-etc:/etc/letsencrypt
+      - certbot-var:/var/lib/letsencrypt
+      - certbot-www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
+    restart: unless-stopped
+    networks:
+      - app-network
+
+volumes:
+  certbot-etc:
+  certbot-var:
+  certbot-www:
+
+networks:
+  app-network:
+    driver: bridge

@@ -55,26 +55,57 @@ npm run build
 npm run start
 ```
 
-## Docker Setup (Production)
+## Docker Setup (Production with SSL)
+
+### Prerequisites for SSL
+
+1. A domain name pointing to your server's IP
+2. Ports 80 and 443 open on your firewall
+3. Configure `.env` with your domain:
+   ```env
+   DOMAIN=your-domain.com
+   EMAIL=your-email@example.com
+   SHOPIFY_APP_URL=https://your-domain.com
+   ```
+
+### First-Time SSL Setup
+
+**Important:** Follow these steps for initial SSL certificate setup:
+
+```bash
+# 1. Start nginx and certbot first
+docker-compose up -d nginx certbot
+
+# 2. Request SSL certificate (replace with your domain and email)
+docker exec shopify-certbot certbot certonly \
+  --webroot \
+  --webroot-path=/var/www/certbot \
+  --email your-email@example.com \
+  --agree-tos \
+  --no-eff-email \
+  -d your-domain.com
+
+# 3. Restart nginx to load certificates
+docker-compose restart nginx
+
+# 4. Start the app
+docker-compose up -d app
+```
+
+See [SSL-SETUP.md](SSL-SETUP.md) for detailed instructions and troubleshooting.
 
 ### Quick Commands
 
-#### Start the app
+#### Start all services (after SSL is configured)
 
 ```bash
-docker compose up --build
-```
-
-#### Start in detached mode (background)
-
-```bash
-docker compose up -d --build
+docker-compose up -d --build
 ```
 
 #### Stop the app
 
 ```bash
-docker compose down
+docker-compose down
 ```
 
 #### View logs
@@ -105,12 +136,10 @@ docker run -p 3000:3000 --env-file .env shopify-app
 
 ### Notes
 
-- Docker is configured for **production only**
-- The build process happens inside the container
-- Make sure `.env` is properly configured with production values
-- **IMPORTANT**: In production, change `DATABASE_URL` in `.env` to avoid using dev.sqlite
-  - Recommended: Use PostgreSQL, MySQL, or another production database
-  - Example: `DATABASE_URL=postgresql://user:pass@host:5432/db`
+- Docker is configured for **production with SSL/HTTPS**
+- SSL certificates are automatically renewed every 12 hours
+- The app runs behind Nginx reverse proxy with Let's Encrypt SSL
+- **IMPORTANT**: Configure your domain in `.env` before starting
 - For local development, use `npm run dev` directly (not Docker)
 
 ## Environment
