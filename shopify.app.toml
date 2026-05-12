@@ -2,7 +2,7 @@
 
 client_id = "44eee68e1fdbc964d527754dce83907e"
 name = "jamacios"
-application_url = "https://example.com"
+application_url = "https://4872-2804-7f0-b9c3-1c2d-e057-340b-1a07-31cf.ngrok-free.app"
 embedded = true
 
 [build]
@@ -12,21 +12,23 @@ automatically_update_urls_on_dev = true
 api_version = "2026-07"
 
   [[webhooks.subscriptions]]
-  topics = [ "app/uninstalled" ]
-  uri = "/webhooks/app/uninstalled"
+  uri = "/webhooks/app/scopes_update"
+  topics = [ "app/scopes_update" ]
 
   [[webhooks.subscriptions]]
-  topics = [ "app/scopes_update" ]
-  uri = "/webhooks/app/scopes_update"
+  uri = "/webhooks/app/uninstalled"
+  topics = [ "app/uninstalled" ]
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_metaobject_definitions,write_metaobjects,write_products,read_locations"
+scopes = "read_locations,write_metaobject_definitions,write_metaobjects,write_products"
 optional_scopes = [ ]
 use_legacy_install_flow = false
 
 [auth]
-redirect_urls = [ "https://example.com/api/auth" ]
+redirect_urls = [
+  "https://4872-2804-7f0-b9c3-1c2d-e057-340b-1a07-31cf.ngrok-free.app/api/auth"
+]
 
 [product.metafields.app.demo_info]
 type = "single_line_text_field"
