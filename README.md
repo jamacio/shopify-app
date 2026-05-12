@@ -62,31 +62,31 @@ npm run start
 #### Start the app
 
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
 #### Start in detached mode (background)
 
 ```bash
-docker-compose up -d --build
+docker compose up -d --build
 ```
 
 #### Stop the app
 
 ```bash
-docker-compose down
+docker compose down
 ```
 
 #### View logs
 
 ```bash
-docker-compose logs -f
+docker compose logs -f
 ```
 
 #### Rebuild the image
 
 ```bash
-docker-compose build
+docker compose build
 ```
 
 ### Without Docker Compose
