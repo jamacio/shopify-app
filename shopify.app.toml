@@ -2,7 +2,7 @@
 
 client_id = "44eee68e1fdbc964d527754dce83907e"
 name = "jamacios"
-application_url = "https://4872-2804-7f0-b9c3-1c2d-e057-340b-1a07-31cf.ngrok-free.app"
+application_url = "http://2.24.87.224:3000"
 embedded = true
 
 [build]
@@ -27,7 +27,7 @@ use_legacy_install_flow = false
 
 [auth]
 redirect_urls = [
-  "https://4872-2804-7f0-b9c3-1c2d-e057-340b-1a07-31cf.ngrok-free.app/api/auth"
+  "http://2.24.87.224:3000/api/auth"
 ]
 
 [product.metafields.app.demo_info]
