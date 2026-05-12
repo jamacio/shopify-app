@@ -119,7 +119,7 @@ A sample file is provided at `.env.sample`. By default the Prisma datasource use
 
 ### For Production
 
-1. Create a `.env.production` file or set environment variables in your hosting provider
+1. Set environment variables in your hosting provider or update your `.env` file
 2. **Important**: Change `DATABASE_URL` to use a production database:
    - **Recommended**: Use a managed database like PostgreSQL
      ```
@@ -131,8 +131,6 @@ A sample file is provided at `.env.sample`. By default the Prisma datasource use
      ```
 3. Set `SHOPIFY_APP_URL` to your production domain
 4. Configure proper `SHOPIFY_API_KEY` and `SHOPIFY_API_SECRET`
-
-See `.env.production` example file for reference.
 
 ## Notes
 
