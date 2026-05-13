@@ -2,7 +2,7 @@
 
 client_id = "44eee68e1fdbc964d527754dce83907e"
 name = "jamacios"
-application_url = "http://2.24.87.224:3000"
+application_url = "https://srv1655482.hstgr.cloud"
 embedded = true
 
 [build]
@@ -27,7 +27,7 @@ use_legacy_install_flow = false
 
 [auth]
 redirect_urls = [
-  "http://2.24.87.224:3000/api/auth"
+  "https://srv1655482.hstgr.cloud/api/auth"
 ]
 
 [product.metafields.app.demo_info]
